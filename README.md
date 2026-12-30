@@ -34,6 +34,19 @@ The first executable Idriç slice is experimental and deliberately narrow:
 - [Geofence.Sphere](idric/Geofence/Sphere.idric): finite quotient patches on the **round topological sphere** (latitude band × circular arc, with longitude collapsed at each pole), retaining the same cover/refinement/three-valued membership operations.
 - [Geofence.Check](idric/Geofence/Check.idric): compiler-checked fixtures for definitely inside, definitely outside, ambiguous boundary crossings, alternatives, latitude limits, refinement, longitude equivalence, antimeridian crossings and both poles.
 
+### What refinement means
+
+For `spherical_refines finer coarser`, every cell of `finer` must fit inside
+one cell of `coarser`. The choice of containing cell can vary. For example,
+split the longitude arc from 350° to 10° at 0°, keeping the latitude band
+fixed. The two parts refine the original cell. The reverse fails even though
+the covers have the same union. Their closed edges meet at 360° = 0°.
+
+At latitudes 89° through 90°, that arc and the arc from 70° to 80° share
+the north pole. Neither patch contains the other, so membership in either
+fence given the other patch is ambiguous. Stop both at 89.99° and they
+are disjoint. The same holds at the south pole with signs reversed.
+
 The [acceptance workflow](.github/workflows/idric-geofence.yml) pins both Idriç and intervals.idr to exact commits. The interval implementation is checked out at build time; no second copy of interval semantics is kept here.
 
 With an available Idriç compiler, a local source checkout can build the fixtures using:

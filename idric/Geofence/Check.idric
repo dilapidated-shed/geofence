@@ -347,5 +347,65 @@ spherical_polar_cover_overlap :
 spherical_polar_cover_overlap = Refl
 
 
+-- These patches have positive width in both coordinates. Only the
+-- quotient at a pole can make the two disjoint longitude arcs meet.
+polar_bands :
+  ExactRational → ExactRational →
+  Maybe (Bool, Bool, Bool, fence_membership, fence_membership)
+polar_bands lower upper =
+  case make_spherical_patch lower upper (whole 350) (whole 10) of
+    Nothing => Nothing
+    Just first =>
+      case make_spherical_patch lower upper (whole 70) (whole 80) of
+        Nothing => Nothing
+        Just second =>
+          let left = Candidates first []
+              right = Candidates second [] in
+            Just (spherical_covers_overlap left right,
+                  spherical_refines left right, spherical_refines right left,
+                  spherical_membership first right, spherical_membership second left)
+
+north_contact :
+  polar_bands (whole 89) (whole 90) =
+    Just (True, False, False, ambiguous, ambiguous)
+north_contact = Refl
+
+south_contact :
+  polar_bands (whole (-90)) (whole (-89)) =
+    Just (True, False, False, ambiguous, ambiguous)
+south_contact = Refl
+
+north_gap :
+  polar_bands (whole 89) (over 8999 (OnePlus 99)) =
+    Just (False, False, False, definitely_outside, definitely_outside)
+north_gap = Refl
+
+south_gap :
+  polar_bands (over (-8999) (OnePlus 99)) (whole (-89)) =
+    Just (False, False, False, definitely_outside, definitely_outside)
+south_gap = Refl
+
+-- Split the very same region at zero. The two parts meet on the seam.
+-- Each part fits the whole, but the whole fits neither part.
+seam_partition : Maybe (Bool, Bool, Bool, fence_membership, fence_membership)
+seam_partition =
+  case make_latitude_band (whole 10) (whole 11) of
+    Nothing => Nothing
+    Just band =>
+      let west = spherical_patch band (closed_longitude_arc (whole 350) (whole 360))
+          east = spherical_patch band (closed_longitude_arc (whole 0) (whole 10))
+          both = spherical_patch band (closed_longitude_arc (whole 350) (whole 10))
+          split_cover = Candidates west [east]
+          unsplit = Candidates both [] in
+        Just (spherical_patches_overlap west east,
+              spherical_refines split_cover unsplit,
+              spherical_refines unsplit split_cover,
+              spherical_membership both split_cover,
+              spherical_membership west unsplit)
+
+cellwise_seam_refinement :
+  seam_partition = Just (True, True, False, definitely_inside, ambiguous)
+cellwise_seam_refinement = Refl
+
 main : IO ()
 main = putStrLn "Idriç geofence cover/latitude/circular-sphere checks: PASS"
